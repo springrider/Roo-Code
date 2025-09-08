@@ -12,6 +12,7 @@ import { withValidationErrorHandling, HttpError, formatEmbeddingError } from "..
 import { TelemetryEventName } from "@roo-code/types"
 import { TelemetryService } from "@roo-code/telemetry"
 import { Mutex } from "async-mutex"
+import { LoggerService } from "../shared/logger-service"
 
 interface EmbeddingItem {
 	embedding: string | number[]
@@ -64,6 +65,8 @@ export class OpenAICompatibleEmbedder implements IEmbedder {
 			throw new Error(t("embeddings:validation.apiKeyRequired"))
 		}
 
+		const logger = LoggerService.getInstance().getLogger()
+		logger(baseUrl)
 		this.baseUrl = baseUrl
 		this.apiKey = apiKey
 		this.embeddingsClient = new OpenAI({
@@ -359,19 +362,30 @@ export class OpenAICompatibleEmbedder implements IEmbedder {
 				const modelToUse = this.defaultModelId
 
 				let response: OpenAIEmbeddingResponse
-
+				const cloudLogger = LoggerService.getInstance().getLogger()
 				if (this.isFullUrl) {
+					cloudLogger("test direct full url")
 					// Test direct HTTP request for full endpoint URLs
 					response = await this.makeDirectEmbeddingRequest(this.baseUrl, testTexts, modelToUse)
 				} else {
+					cloudLogger("test using opensdkirect else")
 					// Test using OpenAI SDK for base URLs
+					const logger = {
+						error: (message: string, ...args: any[]) => cloudLogger(`ERROR: ${message}`, ...args),
+						warn: (message: string, ...args: any[]) => cloudLogger(`WARN: ${message}`, ...args),
+						info: (message: string, ...args: any[]) => cloudLogger(`INFO: ${message}`, ...args),
+						debug: (message: string, ...args: any[]) => cloudLogger(`DEBUG: ${message}`, ...args),
+					}
+					this.embeddingsClient.logger = logger
+					this.embeddingsClient.logLevel = "debug"
 					response = (await this.embeddingsClient.embeddings.create({
 						input: testTexts,
 						model: modelToUse,
 						encoding_format: "base64",
 					})) as OpenAIEmbeddingResponse
 				}
-
+				cloudLogger("response:" + JSON.stringify(response))
+				cloudLogger("end response")
 				// Check if we got a valid response
 				if (!response?.data || response.data.length === 0) {
 					return {

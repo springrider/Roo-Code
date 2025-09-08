@@ -4,6 +4,11 @@ import { GEMINI_MAX_ITEM_TOKENS } from "../constants"
 import { t } from "../../../i18n"
 import { TelemetryEventName } from "@roo-code/types"
 import { TelemetryService } from "@roo-code/telemetry"
+import { Package } from "../../../shared/package"
+
+import * as vscode from "vscode"
+
+import { createOutputChannelLogger, createDualLogger } from "../../../utils/outputChannelLogger"
 
 /**
  * Gemini embedder implementation that wraps the OpenAI Compatible embedder
@@ -19,6 +24,8 @@ export class GeminiEmbedder implements IEmbedder {
 	private static readonly DEFAULT_MODEL = "gemini-embedding-001"
 	private readonly modelId: string
 
+	//public outputChannel = vscode.window.createOutputChannel(Package.outputChannel)
+	//public cloudLogger = createDualLogger(createOutputChannelLogger(this.outputChannel))
 	/**
 	 * Creates a new Gemini embedder
 	 * @param apiKey The Gemini API key for authentication
@@ -84,11 +91,15 @@ export class GeminiEmbedder implements IEmbedder {
 					result.error = `${result.error}. Supported Gemini models: text-embedding-004 (dimension: 768), gemini-embedding-001 (dimension: 2048).`
 				} else if (result.error.includes("connection") || result.error.includes("host")) {
 					result.error = `${result.error}. Gemini API endpoint: ${GeminiEmbedder.GEMINI_BASE_URL}`
+				} else {
+					result.error += JSON.stringify(result)
 				}
 			}
 
 			return result
 		} catch (error) {
+			console.log(error)
+			console.log("111")
 			TelemetryService.instance.captureEvent(TelemetryEventName.CODE_INDEX_ERROR, {
 				error: error instanceof Error ? error.message : String(error),
 				stack: error instanceof Error ? error.stack : undefined,

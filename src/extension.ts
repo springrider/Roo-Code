@@ -18,6 +18,7 @@ import { TelemetryService, PostHogTelemetryClient } from "@roo-code/telemetry"
 
 import "./utils/path" // Necessary to have access to String.prototype.toPosix.
 import { createOutputChannelLogger, createDualLogger } from "./utils/outputChannelLogger"
+import { LoggerService } from "./services/code-index/shared/logger-service"
 
 import { Package } from "./shared/package"
 import { formatLanguage } from "./shared/language"
@@ -31,6 +32,9 @@ import { MdmService } from "./services/mdm/MdmService"
 import { migrateSettings } from "./utils/migrateSettings"
 import { autoImportSettings } from "./utils/autoImportSettings"
 import { API } from "./extension/api"
+
+// 获取logger实例
+const logger = LoggerService.getInstance().getLogger()
 
 import {
 	handleUri,
@@ -80,6 +84,9 @@ export async function activate(context: vscode.ExtensionContext) {
 	// Create logger for cloud services.
 	const cloudLogger = createDualLogger(createOutputChannelLogger(outputChannel))
 
+	// Set the global logger for embedders to use
+	LoggerService.getInstance().setLogger(cloudLogger)
+	//const cloudLogger = logger;
 	// Initialize MDM service
 	const mdmService = await MdmService.createInstance(cloudLogger)
 
